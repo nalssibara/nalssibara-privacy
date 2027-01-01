@@ -35,6 +35,7 @@
       overflow-wrap: anywhere;
     }
     :lang(ko) { word-break: keep-all; }
+    article:lang(ja) { word-break: normal; }
     header, nav, .brand { display: flex; align-items: center; flex-wrap: wrap; }
     header { justify-content: space-between; gap: .4rem 1.4rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }
     .brand { gap: .6rem; font-size: 1.2rem; font-weight: 800; color: var(--green); }
@@ -48,13 +49,16 @@
                   radial-gradient(circle at 70% 68%, white 0 17%, transparent 18%),
                   radial-gradient(circle at 64% 36%, #f5aa39 0 23%, var(--sky) 24%);
     }
-    nav { gap: 1rem; font-size: .95rem; }
+    nav { gap: .2rem 1rem; font-size: .95rem; }
     nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+    @media (max-width: 25rem) {
+      nav { display: grid; grid-template-columns: repeat(2, 1fr); width: 100%; }
+    }
     a { color: var(--green); text-underline-offset: .2em; }
     a:focus-visible, a:hover { color: var(--ink); background: var(--sky); }
-    article { scroll-margin-top: 10rem; }
-    #en, #en:target ~ #ko { display: none; }
-    #en:target { display: block; }
+    article { scroll-margin-top: 14rem; }
+    /* Korean is the last article and the default when no language is selected. */
+    article:not(#ko):not(:target), article:target ~ #ko { display: none; }
     h1 { margin: 2.4rem 0 .35rem; font-size: clamp(1.85rem, 6vw, 2.4rem); line-height: 1.25; letter-spacing: -.04em; }
     h2 { margin: 2rem 0 .6rem; color: var(--green); font-size: 1.22rem; line-height: 1.4; }
     p { margin: .7rem 0; }
@@ -70,59 +74,133 @@
     <nav aria-label="언어 / Language">
       <a href="#ko" hreflang="ko" lang="ko">한국어</a>
       <a href="#en" hreflang="en" lang="en">English</a>
+      <a href="#ja" hreflang="ja" lang="ja">日本語</a>
+      <a href="#pt" hreflang="pt-BR" lang="pt-BR">Português (BR)</a>
     </nav>
   </header>
   <main>
     <article id="en" lang="en" tabindex="-1">
       <h1>Privacy policy</h1>
       <p class="date">Effective <time datetime="2027-01-01">January 1, 2027</time> · Android</p>
-      <p>Out with Capy works without location permission. You can choose a city and get clothing suggestions on your device. The app has no accounts, ads or analytics. City searches and forecast requests go directly to Open-Meteo over HTTPS without passing through a developer server.</p>
+      <p>Out with Capy generates clothing suggestions on your device. You can select a city without giving the app location permission. The app has no accounts, ads, analytics or monetization SDKs.</p>
 
-      <h2>City searches and forecasts</h2>
-      <p><strong>City search.</strong> When you pause after entering at least two characters, the app sends the search text and a language code to <code>geocoding-api.open-meteo.com/v1/search</code> for matching cities. It may also try an expanded city name. The app keeps no search history.</p>
-      <p><strong>Weather.</strong> The first forecast uses Seoul. To get current conditions and hourly forecasts, the app sends the latitude and longitude of the selected city or saved location to <code>api.open-meteo.com/v1/forecast</code>.</p>
+      <h2>Choosing a place</h2>
+      <p><strong>City search works offline.</strong> The app searches a built-in list of Korean districts and a local copy of GeoNames city data. It keeps no search history and sends neither your search text nor your language setting to a server.</p>
+      <p>If you select <strong>Use current location</strong> and grant permission, the app checks your approximate location when you open or refresh it. It identifies nearby cities on your device. Choosing a city stops these checks. The app does not request precise or background location access.</p>
 
-      <h2>Optional location and home screen widget</h2>
-      <p>When you tap <strong>Use current location</strong> and grant permission, the app asks Android for your approximate location once. It sends those coordinates for the forecast and saves them when the forecast loads. The app does not track your movements or request precise location.</p>
-      <p>The app and widget reuse the saved coordinates. The widget can send them in the background even when the app is closed. It requests updates every 30 minutes. Android determines the actual timing. The widget may show your selected place and return time to anyone who can see your home screen.</p>
+      <h2>What the weather service receives</h2>
+      <p>On your device, the app rounds the coordinates of the selected city or your location to the nearest point on the NOAA GFS grid, spaced every 0.25° of latitude and longitude. This point shows the general area. Only the grid coordinates are sent. We do not send the original coordinates separately.</p>
+      <p>The app and widget send the grid latitude and longitude, the forecast product, weather fields and time range directly to the <a href="https://dynamical.org/api/">dynamical.org API</a> over HTTPS (<code>POST https://api.dynamical.org/v1/forecasts</code>). Requests bypass the app developer’s servers.</p>
+      <p>The service may also receive your IP address and information about the app or HTTP client. The <a href="https://dynamical.org/privacy/">dynamical.org privacy policy</a> explains how to make a privacy or deletion request. It does not specify how long the forecast API keeps grid coordinates.</p>
 
-      <h2>What the app saves on your device</h2>
-      <p>The app stores your return time, temperature sensitivity, temperature unit, language and demo selection in private app storage until you change or delete them. Your return time and sensitivity are used on the device to suggest what to wear and carry.</p>
-      <p>Each successful forecast replaces the previous record, including the place name, region and country if available, coordinates, weather response and retrieval time. After 24 hours the app hides recommendations but keeps the record until it is replaced or deleted.</p>
+      <h2>Home screen widget</h2>
+      <p><strong>The widget can request forecasts while the app is closed.</strong> It uses the grid point for your saved location without reading your device’s location. It updates the display from saved data about every 30 minutes and requests a new forecast for the same grid point about every three hours. Android and network availability affect the timing.</p>
+      <p>Tapping the widget opens the app. Tapping the NOAA GFS credit opens the dynamical.org catalog without including your coordinates. Anyone who can see your home screen may see the place and your return time. Remove all widgets to stop background updates.</p>
+
+      <h2>What stays on your device</h2>
+      <p>The app keeps your return time, temperature sensitivity, temperature unit, language and demo selection in private app storage until you change or delete them. It uses your return time and sensitivity on the device to suggest clothing and items to bring.</p>
+      <p>Each successful forecast replaces the previous saved place and forecast. This record includes the place name, region and country when available, coordinates, the time of any location reading, forecast data and retrieval time. The app saves your selected city or approximate location before requesting a forecast so it can retry until you choose another place or the forecast loads. Even if you first choose a city offline, the app or widget can retry once you’re connected.</p>
+      <p>The app and widget hide the forecast and suggestions after 24 hours or sooner if the forecast no longer covers the time you need. The saved record remains until replaced or deleted.</p>
 
       <h2>Changing or deleting your data</h2>
-      <p>You can revoke location permission in Android settings. This stops new location readings. The app and widget can still use the saved coordinates. To replace them, choose a different city and wait for its forecast to load. Remove all widgets to stop widget updates.</p>
-      <p>To delete all local settings and forecasts, clear the app’s storage in Android settings or uninstall the app. This does not erase Open-Meteo’s server logs.</p>
+      <p>Revoking location permission in Android settings stops new readings. The app and widget can still use the saved coordinates to request forecasts for that grid point. To replace the location, choose a different city and wait for its forecast to load.</p>
+      <p>To delete all local data, clear the app’s storage in Android settings or uninstall the app. This does not delete any records held by dynamical.org.</p>
 
-      <h2>Open-Meteo and data sources</h2>
-      <p>According to <a href="https://open-meteo.com/en/terms">Open-Meteo’s privacy notice</a>, OpenMeteo GmbH (Switzerland) may collect IP addresses for maintenance or abuse prevention on its free API. Troubleshooting logs may include coordinates and are deleted after 90 days. For questions about these logs, contact <a href="mailto:info@open-meteo.com">info@open-meteo.com</a>.</p>
-      <p><a href="https://open-meteo.com/en/docs">Weather forecasts</a> and <a href="https://open-meteo.com/en/docs/geocoding-api">city search</a> come from Open-Meteo. City data is based on <a href="https://www.geonames.org/">GeoNames</a>. The app converts times and temperatures for display and uses the forecast to suggest clothing. The data is licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+      <h2>Data sources</h2>
+      <p><a href="https://dynamical.org/catalog/noaa-gfs-forecast/">NOAA GFS from dynamical.org</a> and the <a href="https://www.geonames.org/export/">GeoNames</a> city data are licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The app adapts city data for offline search, converts times and temperature units, calculates feels-like temperature, wind speed and precipitation, and generates clothing suggestions.</p>
       <h2>Out with Capy developer and privacy contact</h2>
+    </article>
+    <article id="ja" lang="ja" tabindex="-1">
+      <h1>プライバシーポリシー</h1>
+      <p class="date">施行日 <time datetime="2027-01-01">2027年1月1日</time> · Android</p>
+      <p>「カピとおでかけ」は端末上で服装を提案します。位置情報の利用を許可しなくても、都市を選んで使えます。アカウント登録、広告、利用状況の分析機能はなく、収益化用のSDKも使いません。</p>
+
+      <h2>地域の選択と位置情報の利用</h2>
+      <p><strong>都市の検索はオフラインで行います。</strong>アプリに収録した韓国の行政区域の一覧とGeoNamesの都市データを検索します。検索履歴は保存せず、検索語や言語設定をサーバーに送りません。</p>
+      <p><strong>現在地を使う</strong>を選んで許可すると、アプリを開いたときや更新したときにAndroidからおおよその位置情報を取得します。近くの都市名は端末上で調べます。都市を選ぶと現在地の確認を停止します。正確な位置情報やバックグラウンドでの位置情報の利用許可は求めません。</p>
+
+      <h2>予報の取得時に送信する情報</h2>
+      <p>アプリは端末上で、選んだ都市や現在地の座標を、NOAA GFSの緯度・経度それぞれ0.25°間隔の格子点のうち最も近い点に丸めます。この点からおおよその地域がわかります。送信するのは格子点の座標のみで、元の座標を別途送ることはありません。</p>
+      <p>アプリとウィジェットは、格子点の緯度・経度、予報モデル、気象項目、対象期間を、開発者のサーバーを経由せずに<a href="https://dynamical.org/api/">dynamical.orgのAPI</a>にHTTPSで直接送信します（<code>POST https://api.dynamical.org/v1/forecasts</code>）。</p>
+      <p>IPアドレスやアプリ、HTTPクライアントの情報も相手に伝わることがあります。個人情報に関するお問い合わせや削除依頼の方法は、<a href="https://dynamical.org/privacy/">dynamical.orgのプライバシーポリシー</a>をご覧ください。予報APIが受け取った格子点の座標の保存期間は明記されていません。</p>
+
+      <h2>ホーム画面のウィジェット</h2>
+      <p><strong>アプリを閉じていても、ウィジェットは予報を取得できます。</strong>端末の現在地は取得せず、保存した場所に対応する格子点を使います。約30分ごとに保存済みの予報を使って表示を更新し、同じ格子点の新しい予報を約3時間ごとにリクエストします。実際の更新時刻はAndroidや通信状況によって変わります。</p>
+      <p>ウィジェット本体をタップするとアプリが開きます。出典の「NOAA GFS」をタップすると、座標を含まない dynamical.org のカタログページが開きます。ホーム画面を見た人に地域名や帰宅時刻がわかることがあります。バックグラウンドでの更新を止めるには、ウィジェットをすべて削除してください。</p>
+
+      <h2>端末に保存する情報と期間</h2>
+      <p>帰宅時刻、暑さ・寒さの感じ方、気温の単位、言語、サンプルの選択内容は、変更または削除するまでアプリ専用の領域に保存します。帰宅時刻と暑さ・寒さの感じ方を端末上で使い、服装や持ち物を提案します。</p>
+      <p>予報の取得に成功すると、前回の場所と予報の記録を上書きします。地名、座標、予報の内容、取得時刻に加え、地域名、国名、位置情報の取得時刻があれば一緒に保存します。再試行のため、予報を取得する前に選んだ都市またはおおよその位置を保存します。取得に成功するか別の場所を選ぶまで保持します。オフラインで初めて都市を選んだ場合も、接続後にアプリやウィジェットが再試行できます。</p>
+      <p>取得から24時間が過ぎるか、それより前でも必要な時間帯の予報が足りなくなると、アプリとウィジェットは天気と提案を非表示にします。記録は上書きまたは削除するまで残ります。</p>
+
+      <h2>場所の変更とデータの削除</h2>
+      <p>Androidの設定で位置情報の許可を取り消すと、新たな位置情報の取得が止まります。アプリとウィジェットは引き続き保存済みの座標を使って、その格子点の予報を取得できます。保存した場所を変更するには、別の都市を選んで予報が表示されるまでお待ちください。</p>
+      <p>端末内のデータをすべて消すには、Androidの設定でアプリのストレージを消去するか、アプリをアンインストールしてください。これによってdynamical.orgが保有する記録が削除されることはありません。</p>
+
+      <h2>データの出典</h2>
+      <p><a href="https://dynamical.org/catalog/noaa-gfs-forecast/">dynamical.orgが提供するNOAA GFSの予報</a>と<a href="https://www.geonames.org/export/">GeoNames</a>の都市データは、<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>の下で利用しています。都市データはオフライン検索用に加工しました。アプリは予報の時刻と気温の単位を変換し、体感温度、風速、降水量を計算して服装を提案します。</p>
+      <h2>「カピとおでかけ」の開発者・個人情報に関するお問い合わせ</h2>
+    </article>
+    <article id="pt" lang="pt-BR" tabindex="-1">
+      <h1>Política de privacidade</h1>
+      <p class="date">Em vigor desde <time datetime="2027-01-01">1º de janeiro de 2027</time> · Android</p>
+      <p>O app Com a Capy gera sugestões de roupa no seu dispositivo. Você pode escolher uma cidade sem dar permissão de localização. O app não tem contas, anúncios, ferramentas de análise de uso ou SDKs de monetização.</p>
+
+      <h2>Escolha do local</h2>
+      <p><strong>A busca por cidades funciona sem internet.</strong> O app consulta uma lista de divisões administrativas da Coreia do Sul e dados de cidades do GeoNames, ambos incluídos no app. Não salva o histórico de buscas nem envia o texto pesquisado ou o idioma escolhido a um servidor.</p>
+      <p>Se você selecionar <strong>Usar localização atual</strong> e der permissão, o app consulta sua localização aproximada no Android quando você abre ou atualiza o app. A identificação das cidades próximas ocorre no dispositivo. Ao escolher uma cidade, você interrompe essas consultas. O app não solicita permissão de localização precisa nem em segundo plano.</p>
+
+      <h2>Dados enviados ao serviço de previsão</h2>
+      <p>No dispositivo, o app arredonda as coordenadas da cidade escolhida ou da sua localização para o ponto mais próximo na grade do modelo NOAA GFS. Os pontos ficam a intervalos de 0,25° de latitude e longitude. O ponto indica a região aproximada. Somente as coordenadas da grade são enviadas. Não enviamos as coordenadas originais separadamente.</p>
+      <p>O app e o widget enviam a latitude e a longitude desse ponto, o modelo, as variáveis meteorológicas e o período da previsão diretamente à <a href="https://dynamical.org/api/">API do dynamical.org</a> por HTTPS (<code>POST https://api.dynamical.org/v1/forecasts</code>), sem passar por um servidor do desenvolvedor.</p>
+      <p>O serviço também pode receber seu endereço IP e informações sobre o app ou o cliente HTTP. A <a href="https://dynamical.org/privacy/">política de privacidade do dynamical.org</a> explica como tirar dúvidas ou solicitar a exclusão de dados. Ela não especifica por quanto tempo a API de previsão guarda as coordenadas dos pontos da grade.</p>
+
+      <h2>Widget da tela inicial</h2>
+      <p><strong>O widget pode solicitar previsões mesmo com o app fechado.</strong> Ele usa o ponto da grade correspondente ao local salvo, sem consultar a localização atual do dispositivo. A cada 30 minutos, aproximadamente, atualiza a tela com os dados salvos. Solicita uma nova previsão para o mesmo ponto a cada três horas, em média. Os horários dependem do Android e da conexão com a internet.</p>
+      <p>Tocar no widget abre o app. Tocar em NOAA GFS abre o catálogo do dynamical.org sem incluir suas coordenadas. Quem tiver acesso à tela inicial poderá ver o nome do local e seu horário de volta para casa. Para interromper as atualizações em segundo plano, remova todos os widgets do app.</p>
+
+      <h2>Informações salvas no dispositivo</h2>
+      <p>O horário de volta para casa, a sensibilidade ao frio ou ao calor, a unidade de temperatura, o idioma e a escolha de exemplo ficam no armazenamento privado do app até você alterar ou apagar esses dados. O app usa o horário de volta e sua sensibilidade no próprio dispositivo para sugerir o que vestir e levar.</p>
+      <p>Cada previsão recebida substitui o registro anterior do local e da previsão. Esse registro contém nome do local, coordenadas, previsão e horário da consulta, além de região, país e horário da leitura de localização, quando disponíveis. Para poder tentar de novo, o app salva a cidade escolhida ou a localização aproximada antes da consulta, até obter a previsão ou até você escolher outro local. Mesmo se você escolher a primeira cidade sem internet, o app ou o widget poderá tentar de novo quando houver conexão.</p>
+      <p>O app e o widget ocultam a previsão e as sugestões após 24 horas ou antes, se a previsão já não cobrir o período necessário. O registro fica salvo até ser substituído ou apagado.</p>
+
+      <h2>Como alterar ou apagar seus dados</h2>
+      <p>Revogar a permissão de localização nas configurações do Android interrompe novas leituras. O app e o widget ainda podem usar as coordenadas salvas para solicitar previsões para o ponto da grade correspondente. Para substituir o local salvo, escolha outra cidade e aguarde a previsão aparecer.</p>
+      <p>Para apagar todos os dados locais, limpe o armazenamento do app nas configurações do Android ou desinstale o app. Isso não apaga eventuais registros mantidos pelo dynamical.org.</p>
+
+      <h2>Fontes dos dados</h2>
+      <p>As <a href="https://dynamical.org/catalog/noaa-gfs-forecast/">previsões NOAA GFS fornecidas pelo dynamical.org</a> e os dados de cidades do <a href="https://www.geonames.org/export/">GeoNames</a> usam a licença <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. O app adapta os dados de cidades para a busca offline, converte horários e unidades de temperatura, calcula a sensação térmica, a velocidade do vento e a precipitação e sugere o que vestir.</p>
+      <h2>Contato do desenvolvedor do Com a Capy para assuntos de privacidade</h2>
     </article>
     <article id="ko" lang="ko" tabindex="-1">
       <h1>개인정보처리방침</h1>
       <p class="date">시행일 <time datetime="2027-01-01">2027년 1월 1일</time> · Android</p>
-      <p>날씨바라는 위치 권한 없이도 도시를 선택하면 기기에서 옷차림을 추천합니다. 회원 가입, 광고, 이용 분석 기능은 없습니다. 도시 검색과 예보 조회 요청은 개발자 서버를 거치지 않고 기기에서 HTTPS로 Open-Meteo에 직접 보냅니다.</p>
+      <p>날씨바라는 기기에서 옷차림을 추천합니다. 위치 권한을 허용하지 않아도 도시를 선택해 사용할 수 있습니다. 회원 가입, 광고, 이용 분석 기능이 없으며 수익화 SDK를 사용하지 않습니다.</p>
 
-      <h2>도시 검색과 예보 조회</h2>
-      <p><strong>도시 검색</strong>에서 두 글자 이상 입력하고 잠시 멈추면 검색어와 언어 코드를 <code>geocoding-api.open-meteo.com/v1/search</code>로 보내 일치하는 도시를 찾습니다. 서울을 서울특별시로 바꾸는 등 도시 이름을 풀어서 검색하기도 합니다. 앱은 검색 기록을 따로 보관하지 않습니다.</p>
-      <p><strong>예보 조회</strong>의 기본 도시는 서울입니다. 현재 날씨와 시간별 예보를 받기 위해 선택한 도시 또는 저장한 위치의 위도와 경도를 <code>api.open-meteo.com/v1/forecast</code>로 보냅니다.</p>
+      <h2>지역 선택과 위치 권한</h2>
+      <p><strong>도시 검색은 기기 안에서 이뤄집니다.</strong> 앱에 포함된 한국 행정구역 목록과 GeoNames 도시 자료를 검색합니다. 검색 기록을 남기지 않으며 검색어와 언어 설정을 서버에 보내지 않습니다.</p>
+      <p><strong>현재 위치로 설정</strong>을 누르고 권한을 허용하면 앱을 열거나 새로고침할 때 Android에 대략적인 위치를 요청합니다. 근처 도시 이름은 기기에서 찾습니다. 도시를 직접 선택하면 위치 확인을 멈춥니다. 정밀 위치나 백그라운드 위치 권한은 요청하지 않습니다.</p>
 
-      <h2>선택적 위치 권한과 홈 화면 위젯</h2>
-      <p><strong>현재 위치로 설정</strong>을 누르고 권한을 허용하면 앱이 Android에 대략적인 위치를 한 번 요청합니다. 그 좌표를 예보 조회에 사용하고, 예보를 불러오면 기기에 저장합니다. 앱은 정밀 위치 권한을 요청하거나 이동 경로를 추적하지 않습니다.</p>
-      <p>앱과 위젯은 저장한 좌표를 다시 사용합니다. 앱을 닫아도 위젯이 백그라운드에서 이 좌표를 보낼 수 있습니다. 위젯은 30분 간격으로 갱신을 요청하고 실제 시점은 Android가 정합니다. 홈 화면을 볼 수 있는 사람에게 위젯의 지역명과 귀가 시각이 보일 수 있습니다.</p>
+      <h2>예보를 요청할 때 보내는 정보</h2>
+      <p>앱은 기기에서 선택한 도시나 현재 위치의 위도와 경도를 NOAA GFS 예보 격자에 맞춰 반올림합니다. 위도와 경도 각각 0.25° 간격으로 놓인 격자점 중 가장 가까운 지점을 선택합니다. 이 좌표로 대략적인 지역을 알 수 있습니다. 격자 좌표만 전송하며 원래 좌표를 별도 항목으로 보내지 않습니다.</p>
+      <p>앱과 위젯은 격자점의 위도와 경도, 예보 모델, 기상 항목, 조회할 시간 범위를 개발자 서버를 거치지 않고 <a href="https://dynamical.org/api/">dynamical.org API</a>로 직접 보냅니다. HTTPS로 전송합니다(<code>POST https://api.dynamical.org/v1/forecasts</code>).</p>
+      <p>요청 과정에서 IP 주소와 앱 또는 HTTP 클라이언트 정보도 전달될 수 있습니다. <a href="https://dynamical.org/privacy/">dynamical.org 개인정보처리방침</a>에서 개인정보 문의 및 삭제 요청 방법을 확인할 수 있습니다. 예보 API가 받은 격자 좌표의 보관 기간은 따로 명시돼 있지 않습니다.</p>
+
+      <h2>홈 화면 위젯</h2>
+      <p><strong>앱을 닫아도 위젯이 예보를 요청할 수 있습니다.</strong> 위젯은 기기 위치를 새로 읽지 않고 저장한 위치에 해당하는 격자점을 사용합니다. 약 30분마다 저장한 예보로 화면을 갱신하고, 같은 격자점의 새 예보는 약 3시간마다 요청합니다. 실제 시점은 Android와 네트워크 상태에 따라 달라집니다.</p>
+      <p>위젯 본문을 누르면 앱이 열립니다. 출처인 NOAA GFS를 누르면 좌표가 포함되지 않은 dynamical.org의 자료 안내 페이지가 열립니다. 홈 화면을 볼 수 있는 사람에게 지역명과 귀가 시각이 보일 수 있습니다. 백그라운드 갱신을 중단하려면 위젯을 모두 제거하세요.</p>
 
       <h2>기기에 보관하는 정보와 기간</h2>
       <p>귀가 시각, 평소 체감, 온도 단위, 언어, 날씨 예시 선택은 변경하거나 삭제할 때까지 앱 전용 저장공간에 보관합니다. 귀가 시각과 평소 체감은 기기에서 옷차림과 준비물을 추천하는 데 사용합니다.</p>
-      <p>예보를 불러올 때마다 장소 이름과 좌표, 예보 내용, 조회 시각을 저장하고 이전 기록을 덮어씁니다. 지역·국가 정보가 있으면 함께 저장합니다. 24시간이 지나면 추천은 숨기지만 기록은 새 예보로 교체하거나 직접 삭제할 때까지 남습니다.</p>
+      <p>예보 조회에 성공하면 마지막 장소와 예보 기록을 교체합니다. 장소 이름과 좌표, 예보 내용, 조회 시각을 저장하며 지역·국가 정보와 위치 확인 시각이 있으면 함께 저장합니다. 조회 실패 시 다시 시도할 수 있도록 예보를 요청하기 전에 선택한 도시나 대략적인 위치를 저장합니다. 예보를 불러오거나 다른 장소를 선택할 때까지 보관합니다. 오프라인에서 처음 도시를 선택해도 연결 후 앱이나 위젯이 다시 시도할 수 있습니다.</p>
+      <p>앱과 위젯은 24시간이 지나거나 그 전이라도 필요한 시간대의 예보가 부족하면 날씨와 추천을 숨깁니다. 기록은 다른 예보로 교체하거나 삭제할 때까지 기기에 남습니다.</p>
 
       <h2>위치 변경과 데이터 삭제</h2>
-      <p>Android 설정에서 위치 권한을 해제하면 새 위치를 읽을 수 없습니다. 앱과 위젯은 기존에 저장한 좌표를 계속 사용할 수 있습니다. 저장한 좌표를 바꾸려면 다른 도시를 선택하고 해당 예보가 표시될 때까지 기다려 주세요. 위젯 갱신을 중단하려면 홈 화면에서 위젯을 모두 제거하세요.</p>
-      <p>기기에 저장한 위치, 예보, 앱 설정을 모두 삭제하려면 Android 설정에서 날씨바라의 앱 데이터를 지우거나 앱을 삭제하세요. 이 작업으로 Open-Meteo의 서버 기록까지 삭제되지는 않습니다.</p>
+      <p>Android 설정에서 위치 권한을 해제하면 새 위치를 읽지 않습니다. 앱과 위젯은 저장한 좌표로 해당 격자점의 예보를 계속 요청할 수 있습니다. 저장한 위치를 바꾸려면 다른 도시를 선택하고 해당 예보가 표시될 때까지 기다려 주세요.</p>
+      <p>기기에 저장한 정보를 모두 삭제하려면 Android 설정에서 날씨바라의 앱 데이터를 지우거나 앱을 삭제하세요. 이 작업으로 dynamical.org가 보관하는 기록까지 삭제되지는 않습니다.</p>
 
-      <h2>Open-Meteo의 정보 처리와 데이터 출처</h2>
-      <p><a href="https://open-meteo.com/en/terms">Open-Meteo 개인정보처리방침</a>에 따르면 스위스의 OpenMeteo GmbH는 무료 API의 서버 유지와 오용 방지를 위해 IP 주소를 수집할 수 있습니다. 문제 해결용 서버 기록에는 좌표가 포함될 수 있으며 기록은 90일 후 삭제됩니다. 서버 기록에 관한 문의는 <a href="mailto:info@open-meteo.com">info@open-meteo.com</a>으로 보내 주세요.</p>
-      <p>Open-Meteo가 <a href="https://open-meteo.com/en/docs">기상 예보</a>와 <a href="https://open-meteo.com/en/docs/geocoding-api">도시 검색</a>을 제공합니다. 도시 정보의 원출처는 <a href="https://www.geonames.org/">GeoNames</a>입니다. 앱은 현지 시각과 온도 단위에 맞춰 예보를 표시하고 옷차림 추천에 활용합니다. 데이터 라이선스는 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>입니다.</p>
+      <h2>데이터 출처</h2>
+      <p><a href="https://dynamical.org/catalog/noaa-gfs-forecast/">dynamical.org에서 제공하는 NOAA GFS 예보</a>와 <a href="https://www.geonames.org/export/">GeoNames</a> 도시 자료의 라이선스는 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>입니다. 도시 자료는 오프라인 검색에 맞게 가공했습니다. 앱은 예보 시각과 온도 단위를 변환하고 체감온도, 풍속, 강수량을 계산해 옷차림을 추천합니다.</p>
       <h2>날씨바라 개발자 및 개인정보 문의</h2>
     </article>
     <address><a href="mailto:parkdongmin123@gmail.com">parkdongmin123@gmail.com</a></address>
